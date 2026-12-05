@@ -1,3 +1,4 @@
+import 'package:stamp_rally_v2_fvm/core/participation/participation.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:stamp_rally_v2_fvm/core/@module/place/model/place_model.dart';
@@ -16,8 +17,10 @@ class StampDetailNotifierState {
   final PlaceModel placeModel;
   final StampLocalModel stampLocalmodel;
 
-  const StampDetailNotifierState(
-      {required this.placeModel, required this.stampLocalmodel});
+  const StampDetailNotifierState({
+    required this.placeModel,
+    required this.stampLocalmodel,
+  });
 }
 
 @riverpod
@@ -44,7 +47,9 @@ class StampDetailNotifier extends _$StampDetailNotifier {
 
   @override
   FutureOr<StampDetailNotifierState?> build(
-      String historicSpotId, String eventCode) async {
+    String historicSpotId,
+    String eventCode,
+  ) async {
     final data = await stampRepository.fetchDetail(historicSpotId, eventCode);
     final placeData = await getPlaceModel(historicSpotId);
     // データが存在しない場合
@@ -52,26 +57,30 @@ class StampDetailNotifier extends _$StampDetailNotifier {
       return StampDetailNotifierState(
         placeModel: placeData,
         stampLocalmodel: StampLocalModel(
-            eventCode: eventCode,
-            historicSpotId: historicSpotId,
-            placeName: placeData.name,
-            stampedDateTimeList: const []),
+          eventCode: eventCode,
+          historicSpotId: historicSpotId,
+          placeName: placeData.name,
+          stampedDateTimeList: const [],
+        ),
       );
     } else {
       return StampDetailNotifierState(
         placeModel: placeData,
         stampLocalmodel: StampLocalModel(
-            eventCode: eventCode,
-            historicSpotId: historicSpotId,
-            placeName: placeData.name,
-            stampedDateTimeList: data.stampedDateTimeList),
+          eventCode: eventCode,
+          historicSpotId: historicSpotId,
+          placeName: placeData.name,
+          stampedDateTimeList: data.stampedDateTimeList,
+        ),
       );
     }
   }
 
   // スタンプ一覧取得
   Future<StampDetailNotifierState> fetchDetail(
-      String historicSpotId, String eventCode) async {
+    String historicSpotId,
+    String eventCode,
+  ) async {
     final data = await stampRepository.fetchDetail(historicSpotId, eventCode);
     final placeData = await getPlaceModel(historicSpotId);
     // データが存在しない場合
@@ -79,19 +88,21 @@ class StampDetailNotifier extends _$StampDetailNotifier {
       return StampDetailNotifierState(
         placeModel: placeData,
         stampLocalmodel: StampLocalModel(
-            eventCode: eventCode,
-            historicSpotId: historicSpotId,
-            placeName: placeData.name,
-            stampedDateTimeList: const []),
+          eventCode: eventCode,
+          historicSpotId: historicSpotId,
+          placeName: placeData.name,
+          stampedDateTimeList: const [],
+        ),
       );
     } else {
       return StampDetailNotifierState(
         placeModel: placeData,
         stampLocalmodel: StampLocalModel(
-            eventCode: eventCode,
-            historicSpotId: historicSpotId,
-            placeName: placeData.name,
-            stampedDateTimeList: data.stampedDateTimeList),
+          eventCode: eventCode,
+          historicSpotId: historicSpotId,
+          placeName: placeData.name,
+          stampedDateTimeList: data.stampedDateTimeList,
+        ),
       );
     }
   }
@@ -110,9 +121,15 @@ class StampDetailNotifier extends _$StampDetailNotifier {
     await canGetStampWorshipCardValidation.execute(place);
 
     final updateStamp = stampLocalModel.registerStamp();
+    await ref
+        .read(participationRepositoryProvider)
+        .acquire(eventCode, updateStamp.historicSpotId);
+    ref.invalidate(eventCountsProvider);
+    ref.invalidate(stampCountsProvider(eventCode));
     await stampRepository.register(updateStamp);
     state = AsyncValue.data(
-        await fetchDetail(stampLocalModel.historicSpotId, eventCode));
+      await fetchDetail(stampLocalModel.historicSpotId, eventCode),
+    );
 
     // スタンプ取得後に再検証
     revlidate();
@@ -120,7 +137,9 @@ class StampDetailNotifier extends _$StampDetailNotifier {
 
   // スタンプ登録(QRコード用)
   Future<void> registerStampForQR(
-      String historicSpotId, String eventCode) async {
+    String historicSpotId,
+    String eventCode,
+  ) async {
     final targetState = await future;
     if (targetState == null) {
       throw Exception("スタンプデータが存在しません");
@@ -137,9 +156,15 @@ class StampDetailNotifier extends _$StampDetailNotifier {
     await canGetStampWorshipCardValidation.execute(place);
 
     final updateStamp = targetStamp.registerStamp();
+    await ref
+        .read(participationRepositoryProvider)
+        .acquire(eventCode, updateStamp.historicSpotId);
+    ref.invalidate(eventCountsProvider);
+    ref.invalidate(stampCountsProvider(eventCode));
     await stampRepository.register(updateStamp);
     state = AsyncValue.data(
-        await fetchDetail(targetStamp.historicSpotId, eventCode));
+      await fetchDetail(targetStamp.historicSpotId, eventCode),
+    );
 
     // スタンプ取得後に再検証
     revlidate();

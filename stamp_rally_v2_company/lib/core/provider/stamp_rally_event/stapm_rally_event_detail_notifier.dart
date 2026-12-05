@@ -1,3 +1,4 @@
+import 'package:stamp_rally_v2_fvm/core/participation/participation.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -49,8 +50,9 @@ class StampRallyEventDetailNotifier extends _$StampRallyEventDetailNotifier {
   Future<StampRallyEventDetailNotofierState?> fetch(String code) async {
     final data = await _stampRallyEventRepository.fetchDetail(code);
     final eventList = await _fetchStampRallyEventListService.execute();
-    final fetchModel =
-        eventList?.firstWhereOrNull((event) => event.code == code);
+    final fetchModel = eventList?.firstWhereOrNull(
+      (event) => event.code == code,
+    );
     if (fetchModel == null) {
       return null;
     }
@@ -77,6 +79,8 @@ class StampRallyEventDetailNotifier extends _$StampRallyEventDetailNotifier {
       code: data.code,
       status: StampRallyEventStatus.inProgress,
     );
+    await ref.read(participationRepositoryProvider).join(data.code);
+    ref.invalidate(eventCountsProvider);
     await _stampRallyEventRepository.register(newData);
 
     // スタンプ取得後に再検証

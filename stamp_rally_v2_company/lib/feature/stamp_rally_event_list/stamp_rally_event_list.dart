@@ -1,3 +1,4 @@
+import 'package:stamp_rally_v2_fvm/core/participation/participation.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -42,9 +43,10 @@ class StampRallyEventListPage extends HookConsumerWidget {
               child: Text(
                 "Meguru めぐる旅",
                 style: TextStyle(
-                    fontSize: 20,
-                    color: Color(0xFF007B43),
-                    fontWeight: FontWeight.bold),
+                  fontSize: 20,
+                  color: Color(0xFF007B43),
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
@@ -52,22 +54,17 @@ class StampRallyEventListPage extends HookConsumerWidget {
             labelColor: Color(0xFF007B43),
             unselectedLabelColor: Colors.grey,
             indicatorColor: Color(0xFF007B43),
-            tabs: [
-              Tab(text: '未参加'),
-              Tab(text: '参加中'),
-              Tab(
-                text: "完了済み",
-              )
-            ],
+            tabs: [Tab(text: '未参加'), Tab(text: '参加中'), Tab(text: "完了済み")],
           ),
         ),
         drawer: Drawer(
           child: ListView(
             children: [
               DrawerHeader(
-                decoration: const BoxDecoration(color: Color(0xFF007B43)
-                    // color: Color.fromARGB(255, 232, 197, 2),
-                    ),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF007B43),
+                  // color: Color.fromARGB(255, 232, 197, 2),
+                ),
                 child: FutureBuilder<PackageInfo>(
                   future: PackageInfo.fromPlatform(),
                   builder: (context, snapshot) {
@@ -118,7 +115,8 @@ class StampRallyEventListPage extends HookConsumerWidget {
                 title: const Text('プライバシーポリシー'),
                 onTap: () {
                   OpenAnotherUrlService.openUrl(
-                      "https://jinja-net.jp/jinja-shi/%E3%83%97%E3%83%A9%E3%82%A4%E3%83%90%E3%82%B7%E3%83%BC%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC.html");
+                    "https://jinja-net.jp/jinja-shi/%E3%83%97%E3%83%A9%E3%82%A4%E3%83%90%E3%82%B7%E3%83%BC%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC.html",
+                  );
                 },
               ),
               ListTile(
@@ -136,35 +134,36 @@ class StampRallyEventListPage extends HookConsumerWidget {
             children: [
               // 未参加タブ
               _buildEventList(
-                  events.where((event) {
-                    final isJoined =
-                        event.status == StampRallyEventStatus.inProgress;
-                    final isCompleted =
-                        event.status == StampRallyEventStatus.completed;
-                    return !isJoined && !isCompleted;
-                  }).toList(),
-                  ref),
+                events.where((event) {
+                  final isJoined =
+                      event.status == StampRallyEventStatus.inProgress;
+                  final isCompleted =
+                      event.status == StampRallyEventStatus.completed;
+                  return !isJoined && !isCompleted;
+                }).toList(),
+                ref,
+              ),
               // 参加済みタブ
               _buildEventList(
-                  events.where((event) {
-                    final isJoined =
-                        event.status == StampRallyEventStatus.inProgress;
-                    return isJoined;
-                  }).toList(),
-                  ref),
+                events.where((event) {
+                  final isJoined =
+                      event.status == StampRallyEventStatus.inProgress;
+                  return isJoined;
+                }).toList(),
+                ref,
+              ),
               // 達成済み
               _buildEventList(
-                  events.where((event) {
-                    final isCompleted =
-                        event.status == StampRallyEventStatus.completed;
-                    return isCompleted;
-                  }).toList(),
-                  ref),
+                events.where((event) {
+                  final isCompleted =
+                      event.status == StampRallyEventStatus.completed;
+                  return isCompleted;
+                }).toList(),
+                ref,
+              ),
             ],
           ),
-          loading: () => const Center(
-            child: CircularProgressIndicator(),
-          ),
+          loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, stackTrace) => Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -199,18 +198,11 @@ class StampRallyEventListPage extends HookConsumerWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.event_busy,
-              size: 64,
-              color: Colors.grey,
-            ),
+            Icon(Icons.event_busy, size: 64, color: Colors.grey),
             SizedBox(height: 16),
             Text(
               'イベントがありません',
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey,
-              ),
+              style: TextStyle(fontSize: 16, color: Colors.grey),
             ),
           ],
         ),
@@ -231,15 +223,16 @@ class StampRallyEventListPage extends HookConsumerWidget {
             if (url.isNotEmpty) {
               StampRallyEventHomePage.push(context, event.code ?? '');
               ref.watch(selectedEventProvider.notifier).setEventModel(
-                  url: url,
-                  eventCode: event.code,
-                  eventName: event.title ?? '',
-                  period: event.period,
-                  description: event.description ?? '',
-                  topImageUrl: event.mainImage ?? '',
-                  prizeInfoName: event.prizeInfoName,
-                  prizeInfoImage: event.prizeInfoImage,
-                  status: event.status);
+                    url: url,
+                    eventCode: event.code,
+                    eventName: event.title ?? '',
+                    period: event.period,
+                    description: event.description ?? '',
+                    topImageUrl: event.mainImage ?? '',
+                    prizeInfoName: event.prizeInfoName,
+                    prizeInfoImage: event.prizeInfoImage,
+                    status: event.status,
+                  );
             }
           },
           child: Column(
@@ -262,21 +255,19 @@ class StampRallyEventListPage extends HookConsumerWidget {
                                     fit: BoxFit.cover,
                                     errorWidget: (context, url, error) =>
                                         Container(
-                                            width: 110,
-                                            height: 110,
-                                            decoration: BoxDecoration(
-                                              color: Colors.grey[300],
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                            ),
-                                            child: const Icon(
-                                              Icons.image_not_supported,
-                                              color: Colors.grey,
-                                            )))
-                                : const SizedBox(
-                                    width: 110,
-                                    height: 110,
-                                  ),
+                                      width: 110,
+                                      height: 110,
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey[300],
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: const Icon(
+                                        Icons.image_not_supported,
+                                        color: Colors.grey,
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox(width: 110, height: 110),
                           ),
                           // 参加状況タグ
                           Positioned(
@@ -320,9 +311,10 @@ class StampRallyEventListPage extends HookConsumerWidget {
                                 child: Text(
                                   event.title ?? '',
                                   style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.black),
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.black,
+                                  ),
                                   softWrap: true,
                                   overflow: TextOverflow.visible,
                                 ),
@@ -331,17 +323,23 @@ class StampRallyEventListPage extends HookConsumerWidget {
                               // if (isCompleted) _buildAchievementTag(url)
                             ],
                           ),
-                          const SizedBox(height: 30),
+                          PeopleCount(eventCode: event.code ?? ''),
+                          const SizedBox(height: 16),
                           Row(
                             children: [
-                              const Icon(Icons.calendar_today,
-                                  size: 16, color: Colors.blueGrey),
+                              const Icon(
+                                Icons.calendar_today,
+                                size: 16,
+                                color: Colors.blueGrey,
+                              ),
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
                                   event.period ?? '期間未定',
                                   style: const TextStyle(
-                                      fontSize: 10, color: Colors.blueGrey),
+                                    fontSize: 10,
+                                    color: Colors.blueGrey,
+                                  ),
                                   softWrap: true,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -352,14 +350,19 @@ class StampRallyEventListPage extends HookConsumerWidget {
                           if (event.position != null) ...[
                             Row(
                               children: [
-                                const Icon(Icons.pin_drop,
-                                    size: 16, color: Colors.orange),
+                                const Icon(
+                                  Icons.pin_drop,
+                                  size: 16,
+                                  color: Colors.orange,
+                                ),
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
                                     event.position!,
                                     style: const TextStyle(
-                                        fontSize: 12, color: Colors.black87),
+                                      fontSize: 12,
+                                      color: Colors.black87,
+                                    ),
                                     softWrap: true,
                                     overflow: TextOverflow.ellipsis,
                                     maxLines: 2,
@@ -375,7 +378,7 @@ class StampRallyEventListPage extends HookConsumerWidget {
                   ],
                 ),
               ),
-              const Divider()
+              const Divider(),
             ],
           ),
         );

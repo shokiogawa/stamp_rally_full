@@ -1,5 +1,6 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:stamp_rally_v2_fvm/configuration/configuration.dart';
 import 'package:stamp_rally_v2_fvm/core/@module/csv/service/csv.service.dart';
 import 'package:stamp_rally_v2_fvm/core/@module/stamp_rally_event/model/stamp_rally_event_csv_model.dart';
 
@@ -16,7 +17,7 @@ class FetchStampRallyEventListService {
   FetchStampRallyEventListService(this.csvService);
 
   Future<List<StampRallyEventCsvModel>?> execute() async {
-    const url = 'https://jinja-net.jp/data/stamp_rally_event_list.csv';
+    final url = Configuration.instance.eventListCsv;
     final json = await csvService.convertCsvToJson(url: url);
     if (json == null) {
       return null;

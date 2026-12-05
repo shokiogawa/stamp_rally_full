@@ -7,24 +7,34 @@ import 'package:stamp_rally_v2_fvm/core/setup/database.dart';
 import 'package:stamp_rally_v2_fvm/core/utility/logger.dart';
 
 import 'app.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   // Flutterの初期化を行う
   WidgetsFlutterBinding.ensureInitialized();
-  final flavor =
-      FlavorType.getFromString(const String.fromEnvironment('flavor'));
+  final flavor = FlavorType.getFromString(
+    const String.fromEnvironment('flavor'),
+  );
 
   Configuration.setup(flavor: flavor);
   LoggerClass.configure();
+
+  await Supabase.initialize(
+    url: const String.fromEnvironment('supabaseUrl'),
+    anonKey: const String.fromEnvironment('anonKey'),
+  );
 
   final database = await DatabaseHelper.init();
 
   logger.i("アプリスタート in $flavor");
 
   // アプリスタート
-  runApp(ProviderScope(overrides: [
-    databaseProvider.overrideWithValue(database),
-  ], child: const MyApp()));
+  runApp(
+    ProviderScope(
+      overrides: [databaseProvider.overrideWithValue(database)],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
