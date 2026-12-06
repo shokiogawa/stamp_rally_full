@@ -1,0 +1,13 @@
+# 各アプリのローカル設定や認証情報は共有しない。
+/stamp_rally_v2_fvm/ios/Flutter/Dart-Defines.xcconfig
+/stamp_rally_v2_fvm/lib/.env
+/stamp_rally_v2_fvm/lib/configuration/develop/dart_defines_development.json
+/stamp_rally_v2_fvm/lib/configuration/production/dart_defines_production.json
+/stamp_rally_v2_member/ios/Flutter/Dart-Defines.xcconfig
+/stamp_rally_v2_member/lib/.env
+/stamp_rally_v2_member/lib/configuration/develop/dart_defines_development.json
+/stamp_rally_v2_member/lib/configuration/production/dart_defines_production.json
+/stamp_rally_v2_new/ios/Flutter/Dart-Defines.xcconfig
+/stamp_rally_v2_new/lib/.env
+/stamp_rally_v2_new/lib/configuration/develop/dart_defines_development.json
+/stamp_rally_v2_new/lib/configuration/production/dart_defines_production.json
