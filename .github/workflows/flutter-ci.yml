@@ -44,3 +44,24 @@ jobs:
     uses: ./.github/workflows/flutter-build-reusable.yml
     with:
       app: ${{ matrix.app }}
+
+  result:
+    name: CI result
+    if: always()
+    needs: [changes, apps]
+    runs-on: ubuntu-latest
+    env:
+      CHANGE_RESULT: ${{ needs.changes.result }}
+      APP_RESULT: ${{ needs.apps.result }}
+      SELECTED_APPS: ${{ needs.changes.outputs.apps }}
+    steps:
+      - name: Check results
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CHANGE_RESULT" == success ]] || exit 1
+          if [[ "$SELECTED_APPS" == '[]' ]]; then
+            [[ "$APP_RESULT" == skipped ]] || exit 1
+          else
+            [[ "$APP_RESULT" == success ]] || exit 1
+          fi
