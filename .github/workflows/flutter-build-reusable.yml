@@ -1,0 +1,69 @@
+name: Flutter build (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ inputs.app }} / ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+          - platform: ios
+            runner: macos-latest
+          - platform: test
+            runner: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    env:
+      APP_DIR: ${{ inputs.app }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate application path
+        shell: bash
+        run: |
+          case "$APP_DIR" in
+            stamp_rally_v2_company|stamp_rally_v2_jinguu|stamp_rally_v2_fvm|stamp_rally_v2_member|stamp_rally_v2_new) ;;
+            *) echo 'Unsupported app directory' >&2; exit 1 ;;
+          esac
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - name: Build or test with CI-only settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$APP_DIR"
+          # This non-secret placeholder is used only to compile the app.
+          mkdir -p ios/Flutter
+          : > ios/Flutter/Dart-Defines.xcconfig
+          flutter pub get
+          args=(--debug --dart-define=flavor=develop \
+            --dart-define=appId=org.example.stamprally.ci \
+            --dart-define=iosAppId=org.example.stamprally.ci \
+            --dart-define=appNameAndroid=StampRallyCI \
+            --dart-define=appNameIos=StampRallyCI)
+          if [[ "$PLATFORM" == test ]]; then
+            flutter test --no-pub
+          elif [[ "$PLATFORM" == android ]]; then
+            flutter build apk "${args[@]}"
+          else
+            flutter build ios --simulator --no-codesign "${args[@]}"
+          fi
