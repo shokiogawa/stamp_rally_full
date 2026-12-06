@@ -24,4 +24,10 @@ git push -u origin feature/add-stamp-screen
 
 GitHub 上で Pull Request の **base を `develop`**、compare を作成した feature ブランチに設定してください。`main` や `develop` への直接の変更は避け、作業ごとに Pull Request を作成します。
 
+## CI
+
+`develop` または `main` 宛ての Pull Request と、両ブランチへの push で GitHub Actions が実行されます。変更されたアプリのみを検出し、それぞれ Android のデバッグビルド、iOS シミュレーター向けの署名なしビルド、自動テストを実行します。CI 自体の変更時や Actions 画面からの手動実行時は全アプリを確認します。
+
+ビルドには CI 専用の仮設定を使います。成功しても、本番設定、署名、実機上の動作、配信の確認にはなりません。各アプリの既存テストが失敗した場合は、そのテストを修正するまで CI は失敗します。
+
 API キーや `.env`、署名情報などの機密情報はコミットしないでください。各アプリに個別の開発手順がある場合は、対象ディレクトリの README や `AGENTS.md` も確認してください。
