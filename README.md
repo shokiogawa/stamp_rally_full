@@ -8,7 +8,7 @@
 2. feature ブランチで実装し、対象アプリのテストを実行します。
 3. feature ブランチを GitHub に push し、**マージ先を `develop`** にした Pull Request を作成します。
 4. 変更内容とテスト結果を Pull Request に記載し、レビュー後に `develop` へマージします。
-5. `main` への反映は、`develop` から別途行います。
+5. リリース時に、`develop` から `main` へマージします。
 
 例：
 
