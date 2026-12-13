@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:stamp_rally_v2_fvm/core/supabase_client.dart';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -24,7 +25,7 @@ class StampRallyEventRepository {
 
   // スタンプ一覧取得
   Future<List<StampRallyEventLocalModel>> fetchList() async {
-    final key = SharedPreferenceKeys.stampRallyEvent.name;
+    final key = '${ref.read(supabaseClientProvider).auth.currentUser!.id}/${SharedPreferenceKeys.stampRallyEvent.name}';
     final pref = await ref.read(sharedPreferencesProvider.future);
     final existingJsonList = pref.getStringList(key) ?? [];
     final existingDataList = existingJsonList
@@ -42,7 +43,7 @@ class StampRallyEventRepository {
 
   // スタンプ登録
   Future<void> register(StampRallyEventLocalModel stampData) async {
-    final key = SharedPreferenceKeys.stampRallyEvent.name;
+    final key = '${ref.read(supabaseClientProvider).auth.currentUser!.id}/${SharedPreferenceKeys.stampRallyEvent.name}';
     try {
       // 存在確認
       if (await isExistEvent(stampData.code)) {
@@ -66,7 +67,7 @@ class StampRallyEventRepository {
 
   // スタンプ更新
   Future<void> update(StampRallyEventLocalModel stampData) async {
-    final key = SharedPreferenceKeys.stampRallyEvent.name;
+    final key = '${ref.read(supabaseClientProvider).auth.currentUser!.id}/${SharedPreferenceKeys.stampRallyEvent.name}';
     try {
       // 存在確認
       if (!await isExistEvent(stampData.code)) {
