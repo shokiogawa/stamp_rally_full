@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:stamp_rally_v2_fvm/core/router/router.dart';
 import 'package:stamp_rally_v2_fvm/core/supabase_client.dart';
@@ -39,8 +40,9 @@ class _SettingPageState extends ConsumerState<SettingPage> {
       ref.invalidate(fetchStampRallyEventList2Provider);
       ref.invalidate(eventCountsProvider);
       ref.invalidate(stampCountsProvider);
+      final router = GoRouter.of(context);
       Navigator.of(context).pop();
-      const LoginSignInPageRoute().go(context);
+      router.go(const LoginSignInPageRoute().location);
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -94,8 +96,9 @@ class _SettingPageState extends ConsumerState<SettingPage> {
               else
                 FilledButton.icon(
                   onPressed: () {
+                    final router = GoRouter.of(context);
                     Navigator.of(context).pop();
-                    const LoginSignInPageRoute().go(context);
+                    router.go(const LoginSignInPageRoute().location);
                   },
                   icon: const Icon(Icons.login),
                   label: const Text('ログイン'),
