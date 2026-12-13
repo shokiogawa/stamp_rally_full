@@ -25,15 +25,15 @@ class StartUpPage extends HookConsumerWidget {
               final confirmed = await showDialog<bool>(
                 context: context,
                 builder: (context) => AlertDialog(
-                  title: const Text('スタンプの引き継ぎ'),
-                  content: Text('この端末のスタンプ履歴を現在のアカウントへ引き継ぎますか？（${pending.length}スポット）'),
+                  title: const Text('データの引き継ぎ'),
+                  content: Text('この端末のスタンプ・参加履歴・達成カード情報を現在のアカウントへ引き継ぎますか？（${pending.length}件）'),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('後で')),
                     TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('引き継ぐ')),
                   ],
                 ),
               );
-              if (confirmed == true && context.mounted) await migration.migrate();
+              if (confirmed == true && context.mounted) await migration.migrate(user.id);
             }
           } catch (_) {
             if (context.mounted) {
