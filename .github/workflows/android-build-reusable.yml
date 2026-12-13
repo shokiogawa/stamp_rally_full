@@ -74,6 +74,10 @@ on:
         required: false
       FIREBASE_SERVICE_ACCOUNT:
         required: false
+      SUPABASE_ACCESS_TOKEN:
+        required: false
+      SUPABASE_DB_PASSWORD:
+        required: false
 
 permissions:
   contents: read
@@ -138,7 +142,12 @@ jobs:
           config_dir="$(mktemp -d)"
           defines="$config_dir/defines.json"
           trap 'rm -f "$defines" android/key.properties android/app/android-ci.jks; rmdir "$config_dir"' EXIT
-          printf '%s' "$DART_DEFINES" > "$defines"
+          if [[ "$EXPECTED_FLAVOR" == develop ]]; then
+            jq --slurpfile develop ../stamp_rally_v2_company/lib/configuration/develop/dart_defines_development.json \
+              '. + ($develop[0] | {supabaseUrl, anonKey})' <<< "$DART_DEFINES" > "$defines"
+          else
+            printf '%s' "$DART_DEFINES" > "$defines"
+          fi
           if ! jq -e --arg app "$EXPECTED_APP_ID" --arg flavor "$EXPECTED_FLAVOR" '
             .flavor == $flavor and .appId == $app and
             ([.appNameAndroid, .supabaseUrl, .anonKey] |
@@ -204,3 +213,37 @@ jobs:
           npx --yes --package firebase-tools@14 firebase appdistribution:distribute app-release.apk \
             --app "$FIREBASE_APP_ID" --groups "$FIREBASE_TESTER_GROUPS" \
             --release-notes "$APP Android テストビルド（develop / ${GITHUB_SHA:0:7}）"
+
+  migrate-develop:
+    name: Apply Supabase develop migrations
+    needs: distribute
+    runs-on: ubuntu-latest
+    environment: supabase-develop
+    concurrency:
+      group: stamp-rally-develop-migrations
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: ^2
+      - name: Apply migrations to stamp-rally-develop
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${SUPABASE_ACCESS_TOKEN:?Missing SUPABASE_ACCESS_TOKEN in supabase-develop}"
+          : "${SUPABASE_DB_PASSWORD:?Missing SUPABASE_DB_PASSWORD in supabase-develop}"
+          migration_project="$(mktemp -d)"
+          trap 'rm -rf "$migration_project"' EXIT
+          mkdir -p "$migration_project/supabase/migrations"
+          cp stamp_rally_v2_company/supabase_project/supabase/config.toml "$migration_project/supabase/"
+          cp stamp_rally_v2_company/supabase_project/supabase/migrations/*.sql "$migration_project/supabase/migrations/"
+          cp stamp_rally_v2_fvm/supabase_project/supabase/migrations/20261025000000_event_participants.sql "$migration_project/supabase/migrations/"
+          cp supabase/develop/migrations/*.sql "$migration_project/supabase/migrations/"
+          cd "$migration_project"
+          supabase link --project-ref pkefxeqaexqtxcfqpzge
+          supabase db push --yes
