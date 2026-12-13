@@ -1,4 +1,5 @@
 import 'package:stamp_rally_v2_fvm/core/participation/participation.dart';
+import 'package:stamp_rally_v2_fvm/feature/settings/pages/setting_page.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -100,6 +101,16 @@ class StampRallyEventListPage extends HookConsumerWidget {
             //   title: const Text('アプリについて'),
             //   onTap: () {},
             // ),
+            ListTile(
+              leading: const Icon(Icons.settings_outlined),
+              title: const Text('設定'),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const SettingPage(),
+                ));
+              },
+            ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.privacy_tip),
