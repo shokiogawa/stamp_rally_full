@@ -12,6 +12,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          travelProgressProvider('joined').overrideWith((ref) async => (2, 5)),
           fetchStampRallyEventList2Provider.overrideWith((ref) async => const [
                 StampRallyEventModel(code: 'new-event', title: '未参加イベント'),
                 StampRallyEventModel(
@@ -34,16 +35,20 @@ void main() {
     );
 
     await tester.pumpAndSettle();
+    await tester.tap(find.text('探す'));
+    await tester.pumpAndSettle();
     expect(find.text('未参加イベント'), findsOneWidget);
     expect(find.text('参加者 0人'), findsOneWidget);
 
     expect(find.byType(TabBar), findsNothing);
-    expect(find.text('未参加'), findsOneWidget);
-    expect(find.text('参加中'), findsOneWidget);
+    expect(find.descendant(of: find.byType(Card), matching: find.text('未参加')), findsOneWidget);
+    expect(find.descendant(of: find.byType(Card), matching: find.text('参加中')), findsOneWidget);
     expect(find.text('参加中イベント'), findsOneWidget);
     expect(find.text('参加者 12人'), findsOneWidget);
 
-    expect(find.text('完了済み'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('完了イベント'), 150, scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(Card), matching: find.text('完了済み')), findsOneWidget);
     expect(find.text('完了イベント'), findsOneWidget);
     expect(find.text('参加者 5人'), findsOneWidget);
   });
