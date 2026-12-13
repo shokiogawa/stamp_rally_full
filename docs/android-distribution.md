@@ -37,3 +37,11 @@ GitHub の Settings → Environments に `android-test-distribution` を作り�
 2. `develop` にマージします。Actions で対象アプリのテスト結果と `<app>-android-test-apk` を確認し、Firebase のアプリとグループを確認します。配信するときは Actions の **Run workflow** で `develop` と対象アプリを選択し、`distribute` を有効にして起動してから配信ジョブを承認します。
 3. Firebase の招待から Android 端末にインストールして、対象アプリの変更を実機で確認します。確認したアプリ、`develop` のコミット、結果を `develop` → `main` の PR に記録します。その後に対象アプリの変更が入った場合は新しいビルドを確認します。
 4. `main` へマージすると Actions が `<app>-android-production-aab` を作ります。AAB をダウンロードし、Google Play Console の対象アプリで本番リリースを作成します。 [Flutter の Android リリース手順](https://docs.flutter.dev/deployment/android)
+
+## 開発用 Supabase
+
+Android の `develop` ビルドは company の開発設定から `stamp-rally-develop` の URL と公開クライアントキーを読み込みます。アプリごとのパッケージ名などは既存のビルド設定から取得します。
+
+Firebase へのアップロードが成功した後、Actions が開発用 Supabase のマイグレーションを適用します。GitHub の `supabase-develop` 環境で Deployment branches を `develop` に絞り、Environment secrets に `SUPABASE_ACCESS_TOKEN`（Supabase の個人アクセストークン）と `SUPABASE_DB_PASSWORD`（開発用 DB パスワード）を登録してください。
+
+マイグレーションジョブだけが失敗した場合は **Re-run failed jobs** で再試行できます。適用済みのマイグレーションは再適用されません。
