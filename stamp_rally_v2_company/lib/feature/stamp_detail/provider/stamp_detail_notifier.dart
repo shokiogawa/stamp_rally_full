@@ -1,4 +1,5 @@
 import 'package:stamp_rally_v2_fvm/core/participation/participation.dart';
+import 'package:stamp_rally_v2_fvm/core/service/stamp_service.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:stamp_rally_v2_fvm/core/@module/place/model/place_model.dart';
@@ -118,15 +119,13 @@ class StampDetailNotifier extends _$StampDetailNotifier {
 
     // バリデーション実行
     final place = await getPlaceModel(stampLocalModel.historicSpotId);
-    await canGetStampWorshipCardValidation.execute(place);
-
-    final updateStamp = stampLocalModel.registerStamp();
-    await ref
-        .read(participationRepositoryProvider)
-        .acquire(eventCode, updateStamp.historicSpotId);
+    await StampService(stampRepository).acquire(
+      userId: stampRepository.userId,
+      stamp: stampLocalModel,
+      validate: () => canGetStampWorshipCardValidation.execute(place),
+    );
     ref.invalidate(eventCountsProvider);
     ref.invalidate(stampCountsProvider(eventCode));
-    await stampRepository.register(updateStamp);
     state = AsyncValue.data(
       await fetchDetail(stampLocalModel.historicSpotId, eventCode),
     );
@@ -153,15 +152,13 @@ class StampDetailNotifier extends _$StampDetailNotifier {
 
     // バリデーション実行
     final place = await getPlaceModel(historicSpotId);
-    await canGetStampWorshipCardValidation.execute(place);
-
-    final updateStamp = targetStamp.registerStamp();
-    await ref
-        .read(participationRepositoryProvider)
-        .acquire(eventCode, updateStamp.historicSpotId);
+    await StampService(stampRepository).acquire(
+      userId: stampRepository.userId,
+      stamp: targetStamp,
+      validate: () => canGetStampWorshipCardValidation.execute(place),
+    );
     ref.invalidate(eventCountsProvider);
     ref.invalidate(stampCountsProvider(eventCode));
-    await stampRepository.register(updateStamp);
     state = AsyncValue.data(
       await fetchDetail(targetStamp.historicSpotId, eventCode),
     );
