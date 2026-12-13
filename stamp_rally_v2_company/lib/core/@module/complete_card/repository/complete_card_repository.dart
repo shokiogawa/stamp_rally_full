@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:stamp_rally_v2_fvm/core/supabase_client.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:stamp_rally_v2_fvm/core/@module/complete_card/model/complete_card_local_model.dart';
@@ -23,7 +24,7 @@ class CompleteCardRepository {
     final data = json.encode(dto.toJson());
 
     await pref.setString(
-        SharedPreferenceKeys.completeCard.name + dto.eventCode, data);
+        '${ref.read(supabaseClientProvider).auth.currentUser!.id}/${SharedPreferenceKeys.completeCard.name}' + dto.eventCode, data);
   }
 
   Future<bool> isExist(String eventCode) async {
@@ -36,7 +37,7 @@ class CompleteCardRepository {
   Future<CompleteCardLocalModel?> fetch(String eventCode) async {
     final pref = await ref.read(sharedPreferencesProvider.future);
     final data =
-        pref.getString(SharedPreferenceKeys.completeCard.name + eventCode);
+        pref.getString('${ref.read(supabaseClientProvider).auth.currentUser!.id}/${SharedPreferenceKeys.completeCard.name}' + eventCode);
 
     // データが存在しない場合は、nullを返す。
     if (data == null) {
