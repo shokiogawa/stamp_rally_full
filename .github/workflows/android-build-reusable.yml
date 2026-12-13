@@ -11,6 +11,69 @@ on:
         description: Upload to Firebase testers after the build
         type: boolean
         default: false
+    secrets:
+      COMPANY_TEST_DART_DEFINES:
+        required: false
+      COMPANY_TEST_KEYSTORE_BASE64:
+        required: false
+      COMPANY_TEST_KEY_PROPERTIES:
+        required: false
+      COMPANY_PRODUCTION_DART_DEFINES:
+        required: false
+      COMPANY_PRODUCTION_KEYSTORE_BASE64:
+        required: false
+      COMPANY_PRODUCTION_KEY_PROPERTIES:
+        required: false
+      NEW_TEST_DART_DEFINES:
+        required: false
+      NEW_TEST_KEYSTORE_BASE64:
+        required: false
+      NEW_TEST_KEY_PROPERTIES:
+        required: false
+      NEW_PRODUCTION_DART_DEFINES:
+        required: false
+      NEW_PRODUCTION_KEYSTORE_BASE64:
+        required: false
+      NEW_PRODUCTION_KEY_PROPERTIES:
+        required: false
+      JINGUU_TEST_DART_DEFINES:
+        required: false
+      JINGUU_TEST_KEYSTORE_BASE64:
+        required: false
+      JINGUU_TEST_KEY_PROPERTIES:
+        required: false
+      JINGUU_PRODUCTION_DART_DEFINES:
+        required: false
+      JINGUU_PRODUCTION_KEYSTORE_BASE64:
+        required: false
+      JINGUU_PRODUCTION_KEY_PROPERTIES:
+        required: false
+      MEMBER_TEST_DART_DEFINES:
+        required: false
+      MEMBER_TEST_KEYSTORE_BASE64:
+        required: false
+      MEMBER_TEST_KEY_PROPERTIES:
+        required: false
+      MEMBER_PRODUCTION_DART_DEFINES:
+        required: false
+      MEMBER_PRODUCTION_KEYSTORE_BASE64:
+        required: false
+      MEMBER_PRODUCTION_KEY_PROPERTIES:
+        required: false
+      FVM_TEST_DART_DEFINES:
+        required: false
+      FVM_TEST_KEYSTORE_BASE64:
+        required: false
+      FVM_TEST_KEY_PROPERTIES:
+        required: false
+      FVM_PRODUCTION_DART_DEFINES:
+        required: false
+      FVM_PRODUCTION_KEYSTORE_BASE64:
+        required: false
+      FVM_PRODUCTION_KEY_PROPERTIES:
+        required: false
+      FIREBASE_SERVICE_ACCOUNT:
+        required: false
 
 permissions:
   contents: read
