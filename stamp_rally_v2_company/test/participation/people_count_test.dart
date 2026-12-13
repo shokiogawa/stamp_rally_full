@@ -1,45 +1,106 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:stamp_rally_v2_fvm/core/@module/stamp_rally_event/model/stamp_rally_event_local_model.dart';
 import 'package:stamp_rally_v2_fvm/core/participation/participation.dart';
+import 'package:stamp_rally_v2_fvm/core/provider/stamp_rally_event/fetch_stamp_rally_event_list_provider.dart';
 import 'package:stamp_rally_v2_fvm/feature/login/pages/login_signin_page.dart';
+import 'package:stamp_rally_v2_fvm/feature/stamp_rally_event_list/stamp_rally_event_list.dart';
 
 void main() {
+  testWidgets('イベント一覧の各タブに対応する参加者数を表示する', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          fetchStampRallyEventList2Provider.overrideWith((ref) async => const [
+                StampRallyEventModel(code: 'new-event', title: '未参加イベント'),
+                StampRallyEventModel(
+                  code: 'joined',
+                  title: '参加中イベント',
+                  status: StampRallyEventStatus.inProgress,
+                ),
+                StampRallyEventModel(
+                  code: 'completed',
+                  title: '完了イベント',
+                  status: StampRallyEventStatus.completed,
+                ),
+              ]),
+          eventCountsProvider.overrideWith(
+            (ref) async => {'joined': 12, 'completed': 5},
+          ),
+        ],
+        child: const MaterialApp(home: StampRallyEventListPage()),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    expect(find.text('未参加イベント'), findsOneWidget);
+    expect(find.text('参加者 0人'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(Tab, '参加中'));
+    await tester.pumpAndSettle();
+    expect(find.text('参加中イベント'), findsOneWidget);
+    expect(find.text('参加者 12人'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(Tab, '完了済み'));
+    await tester.pumpAndSettle();
+    expect(find.text('完了イベント'), findsOneWidget);
+    expect(find.text('参加者 5人'), findsOneWidget);
+  });
+
   testWidgets('イベントとスポットごとの人数を表示する', (tester) async {
-    await tester.pumpWidget(ProviderScope(
+    await tester.pumpWidget(
+      ProviderScope(
         overrides: [
           eventCountsProvider.overrideWith((ref) async => {'event': 12}),
           stampCountsProvider('event').overrideWith((ref) async => {'spot': 3}),
         ],
         child: const MaterialApp(
-            home: Scaffold(
-                body: Column(children: [
-          PeopleCount(eventCode: 'event'),
-          PeopleCount(eventCode: 'event', spotCode: 'spot'),
-          PeopleCount(eventCode: 'event', spotCode: 'empty'),
-        ])))));
+          home: Scaffold(
+            body: Column(
+              children: [
+                PeopleCount(eventCode: 'event'),
+                PeopleCount(eventCode: 'empty'),
+                PeopleCount(eventCode: ''),
+                PeopleCount(eventCode: 'event', spotCode: 'spot'),
+                PeopleCount(eventCode: 'event', spotCode: 'empty'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('参加者：取得中…'), findsNWidgets(2));
     await tester.pumpAndSettle();
+    expect(find.text('参加者 0人'), findsOneWidget);
+    expect(find.text('参加者：取得できません'), findsOneWidget);
     expect(find.text('参加者 12人'), findsOneWidget);
     expect(find.text('取得者 3人'), findsOneWidget);
     expect(find.text('取得者 0人'), findsOneWidget);
   });
 
-  testWidgets('人数取得失敗時も0人を表示し再読み込み操作は表示しない', (tester) async {
-    await tester.pumpWidget(ProviderScope(
+  testWidgets('人数取得失敗時は取得できないことを表示する', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
         overrides: [
-          eventCountsProvider
-              .overrideWith((ref) async => throw Exception('offline')),
+          eventCountsProvider.overrideWith(
+            (ref) async => throw Exception('offline'),
+          ),
         ],
         child: const MaterialApp(
-            home: Scaffold(body: PeopleCount(eventCode: 'event')))));
+          home: Scaffold(body: PeopleCount(eventCode: 'event')),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('参加者 0人'), findsOneWidget);
-    expect(find.text('参加者を再読み込み'), findsNothing);
+    expect(find.text('参加者：取得できません'), findsOneWidget);
+    expect(find.text('参加者 0人'), findsNothing);
   });
 
   testWidgets('初期表示は登録フォームで入力必須', (tester) async {
     await tester.pumpWidget(
-        const ProviderScope(child: MaterialApp(home: LoginSignInPage())));
+      const ProviderScope(child: MaterialApp(home: LoginSignInPage())),
+    );
     expect(find.text('ユーザー登録'), findsOneWidget);
     await tester.tap(find.text('登録してはじめる'));
     await tester.pumpAndSettle();

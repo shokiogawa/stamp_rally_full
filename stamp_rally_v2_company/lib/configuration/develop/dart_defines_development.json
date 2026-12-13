@@ -1,7 +1,7 @@
 {
   "flavor": "develop",
-  "appId": "jp.co.eln.meguru.development",
-  "iosAppId": "jp.co.eln.meguru.development",
+  "appId": "jp.co.eln.meguru_company.development",
+  "iosAppId": "jp.co.eln.meguru-company.development",
   "appNameIos": "Meguru",
   "appNameAndroid": "Meguru",
   "supabaseUrl": "https://zooleonemjdnxakyazek.supabase.co",

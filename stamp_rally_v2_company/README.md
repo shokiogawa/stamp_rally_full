@@ -1,5 +1,7 @@
 # stamp_rally_v2_fvm
 
+企業向け Android アプリの [Firebase テスト配信と Google Play リリース手順](docs/android-test-distribution.md)
+
 A new Flutter project.
 
 ## Getting Started
