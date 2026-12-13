@@ -14,7 +14,7 @@ class DownloadService {
 
   // 参拝カード保存
   static Future<File?> saveWorshipCardImage(
-      Uint8List imageBytes, String eventCode, String historicSpotId) async {
+      Uint8List imageBytes, String eventCode, String historicSpotId, {DateTime? acquiredAt}) async {
     try {
       // Get the temporary directory of the device
       final directory = await _accountDirectory();
@@ -30,7 +30,7 @@ class DownloadService {
       }
 
       // Create the file path
-      final filePath = '$dirPath/${DateTime.now()}_worship_card.png';
+      final filePath = '$dirPath/${(acquiredAt ?? DateTime.now()).toLocal()}_worship_card.png';
 
       // Write the image bytes to the file
       final file = File(filePath);
