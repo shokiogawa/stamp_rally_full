@@ -8,7 +8,7 @@ import 'package:stamp_rally_v2_fvm/feature/login/pages/login_signin_page.dart';
 import 'package:stamp_rally_v2_fvm/feature/stamp_rally_event_list/stamp_rally_event_list.dart';
 
 void main() {
-  testWidgets('イベント一覧の各タブに対応する参加者数を表示する', (tester) async {
+  testWidgets('全イベントの参加状況と人数を同一一覧に表示する', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -37,13 +37,13 @@ void main() {
     expect(find.text('未参加イベント'), findsOneWidget);
     expect(find.text('参加者 0人'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(Tab, '参加中'));
-    await tester.pumpAndSettle();
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.text('未参加'), findsOneWidget);
+    expect(find.text('参加中'), findsOneWidget);
     expect(find.text('参加中イベント'), findsOneWidget);
     expect(find.text('参加者 12人'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(Tab, '完了済み'));
-    await tester.pumpAndSettle();
+    expect(find.text('完了済み'), findsOneWidget);
     expect(find.text('完了イベント'), findsOneWidget);
     expect(find.text('参加者 5人'), findsOneWidget);
   });
@@ -97,10 +97,13 @@ void main() {
     expect(find.text('参加者 0人'), findsNothing);
   });
 
-  testWidgets('初期表示は登録フォームで入力必須', (tester) async {
+  testWidgets('ログインから登録フォームへ切り替え入力必須を確認', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(child: MaterialApp(home: LoginSignInPage())),
     );
+    expect(find.text('ログイン'), findsNWidgets(2));
+    await tester.tap(find.text('新しくユーザー登録する'));
+    await tester.pumpAndSettle();
     expect(find.text('ユーザー登録'), findsOneWidget);
     await tester.tap(find.text('登録してはじめる'));
     await tester.pumpAndSettle();
