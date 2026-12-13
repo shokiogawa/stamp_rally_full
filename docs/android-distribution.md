@@ -4,6 +4,24 @@
 
 GitHub Actions の **Android build and distribution** は、PR やマージで変更されたアプリを選びます。各アプリの依存関係の取得、静的解析、テスト、署名付きビルドは GitHub のランナーで実行します。PR では解析とテストが動きます。配信設定だけを変更した場合や再ビルドしたい場合は、ワークフローが既定ブランチに入った後、Actions の **Run workflow** で `develop` または `main` と対象アプリを指定できます。
 
+## company テスト配信で使う GitHub 設定キー
+
+GitHub リポジトリの **Settings → Environments** で、ジョブごとに次のキーを登録します。表にはキー名と用途を記載しています。
+
+| Environment | 種類 | キー | 用途・取得先 |
+| --- | --- | --- | --- |
+| `company-test-build` | Secret | `COMPANY_TEST_DART_DEFINES` | company の開発用ビルド設定 JSON。開発用 Android パッケージ名などを指定する |
+| `company-test-build` | Secret | `COMPANY_TEST_KEYSTORE_BASE64` | Android テスト APK 署名用のキーストアファイルを Base64 に変換した内容 |
+| `company-test-build` | Secret | `COMPANY_TEST_KEY_PROPERTIES` | 同じ署名鍵に対応する `storePassword`、`keyPassword`、`keyAlias`。ワークフローが `storeFile` を追加する |
+| `company-test-build` | Variable | `COMPANY_TEST_ANDROID_PACKAGE` | Firebase に登録した company テスト版の Android パッケージ名 |
+| `android-test-distribution` | Secret | `FIREBASE_SERVICE_ACCOUNT` | 配信先 Firebase プロジェクトで App Distribution の権限を持つ Google Cloud サービスアカウントの鍵 JSON |
+| `android-test-distribution` | Variable | `COMPANY_FIREBASE_APP_ID_ANDROID` | Firebase のプロジェクト設定に表示される company 開発版の Android App ID |
+| `android-test-distribution` | Variable | `COMPANY_FIREBASE_TESTER_GROUPS` | Firebase App Distribution の「テスターとグループ」に表示される配信先のグループエイリアス |
+| `supabase-develop` | Secret | `SUPABASE_ACCESS_TOKEN` | Supabase の Access Tokens で発行する個人アクセストークン。CLI が開発用プロジェクトに接続するために使う |
+| `supabase-develop` | Secret | `SUPABASE_DB_PASSWORD` | 開発用 Supabase プロジェクトの Postgres パスワード。CLI がマイグレーションを適用するために使う |
+
+Supabase のトークンは `stamp-rally-develop` に絞り、`Project settings`、`API keys`、`API key secrets` を **Read only** に設定します。DB パスワードの設定場所は、対象プロジェクトの **Database → Settings** です。 [Supabase のトークン権限](https://supabase.com/docs/guides/platform/personal-access-tokens)
+
 ## Firebase App Distribution の初回設定
 
 テスト配信用 Firebase プロジェクトを1つ用意し、配信する Android アプリをそれぞれのテスト用パッケージ名で登録します。アプリごとの Firebase App ID とテスターグループのエイリアスを控えます。同じテスターに配信するアプリは1つのグループを共用できます。アプリの更新時も同じテスト用署名鍵を使います。 [Firebase の Android 配信手順](https://firebase.google.com/docs/app-distribution/android/distribute-cli)
