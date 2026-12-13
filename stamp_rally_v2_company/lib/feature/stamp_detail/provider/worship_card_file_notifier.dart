@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:stamp_rally_v2_fvm/core/supabase_client.dart';
+import 'package:stamp_rally_v2_fvm/core/service/worship_card_service.dart';
 import 'dart:typed_data';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -25,16 +27,34 @@ class WorshipCardFilesNotifier extends _$WorshipCardFilesNotifier {
   Future<List<File>> fetchFiles(String historicSpotId) async {
     final selectedEvent = ref.watch(selectedEventProvider);
     return await DownloadService.getWorshipCardImages(
-        historicSpotId, selectedEvent?.eventCode ?? '');
+        selectedEvent?.eventCode ?? '', historicSpotId);
   }
 
   // 参拝カードの画像を登録
   Future<void> registerWorshipCard(
       Uint8List imageBytes, PlaceModel place) async {
     final selectedEvent = ref.watch(selectedEventProvider);
-    await canGetStampWorshipCardValidation.execute(place);
-    await DownloadService.saveWorshipCardImage(
-        imageBytes, historicSpotId, selectedEvent?.eventCode ?? '');
+    final eventCode = selectedEvent?.eventCode ?? '';
+    if (eventCode.isEmpty) throw StateError('イベントが選択されていません');
+    final client = ref.read(supabaseClientProvider);
+    final owner = client.auth.currentUser?.id;
+    if (owner == null) throw StateError('ログインが必要です');
+    await const WorshipCardService().save(
+      validate: () async { await canGetStampWorshipCardValidation.execute(place); },
+      acquiredAt: DateTime.now(),
+      saveImage: (at) async {
+        if (client.auth.currentUser?.id != owner) throw StateError('アカウントが変更されました');
+        return await DownloadService.saveWorshipCardImage(
+          imageBytes, eventCode, historicSpotId, acquiredAt: at) != null;
+      },
+      saveMetadata: (at) async {
+        if (client.auth.currentUser?.id != owner) throw StateError('アカウントが変更されました');
+        await client.from('company_worship_cards').upsert({
+          'user_id': owner, 'event_code': eventCode, 'spot_code': historicSpotId,
+          'acquired_at': at.toIso8601String(),
+        }, onConflict: 'user_id,event_code,spot_code,acquired_at', ignoreDuplicates: true);
+      },
+    );
 
     // 画像を保存した後に再度ファイルを取得して更新
     final files = await fetchFiles(historicSpotId);

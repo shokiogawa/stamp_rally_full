@@ -21,7 +21,7 @@ class _LoginSignInPageState extends ConsumerState<LoginSignInPage> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _login = false;
+  bool _login = true;
   bool _busy = false;
   String? _message;
 
@@ -61,7 +61,7 @@ class _LoginSignInPageState extends ConsumerState<LoginSignInPage> {
         });
         return;
       }
-      const StampRallyEventListPageRoute().go(context);
+      const StartUpPageRoute().go(context);
     } on AuthException catch (e) {
       if (mounted) setState(() => _message = '登録・ログインできませんでした。${e.message}');
     } catch (_) {

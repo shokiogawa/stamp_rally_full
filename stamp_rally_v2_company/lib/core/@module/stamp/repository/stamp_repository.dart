@@ -1,102 +1,71 @@
-import 'dart:convert';
-
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:stamp_rally_v2_fvm/core/@module/stamp/model/stamp_local_model.dart';
-import 'package:stamp_rally_v2_fvm/core/database_provider.dart';
-import 'package:stamp_rally_v2_fvm/core/shared_preferences_provider.dart';
-import 'package:collection/collection.dart';
+import 'package:stamp_rally_v2_fvm/core/supabase_client.dart';
+import 'package:stamp_rally_v2_fvm/core/service/stamp_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 part 'stamp_repository.g.dart';
 
 @riverpod
-StampRepository stampRepository(Ref ref) {
-  final database = ref.read(databaseProvider);
-  return StampRepository(ref, database);
-}
+StampRepository stampRepository(Ref ref) =>
+    StampRepository(ref.watch(supabaseClientProvider));
 
-class StampRepository {
-  final Ref ref;
+class StampRepository implements StampHistoryStore {
+  const StampRepository(this.client);
+  final SupabaseClient client;
+  String get userId => client.auth.currentUser?.id ??
+      (throw StateError('ログインが必要です'));
 
-  final Database _database;
+  @override
+  Future<void> record(String userId, String eventCode, String spotCode,
+      String placeName, DateTime? acquiredAt) async {
+    if (this.userId != userId) throw StateError('アカウントが変更されました');
+    await client.rpc('company_record_stamp', params: {
+      'p_user': userId, 'p_event': eventCode, 'p_spot': spotCode,
+      'p_name': placeName, 'p_at': acquiredAt?.toUtc().toIso8601String(),
+    });
+  }
 
-  const StampRepository(this.ref, this._database);
-
-  // スタンプ一覧取得
   Future<List<StampLocalModel>> fetchList(String eventCode) async {
-    final key = '${SharedPreferenceKeys.stamp.name}"/"$eventCode';
-    final pref = await ref.read(sharedPreferencesProvider.future);
-    final existingJsonList = pref.getStringList(key) ?? [];
-    final existingDataList = existingJsonList
-        .map((e) => StampLocalModel.fromJson(json.decode(e)))
-        .toList();
-    return existingDataList;
-  }
-
-  // スタンプ詳細データ取得
-  Future<StampLocalModel?> fetchDetail(
-      String historicSpotId, String eventCode) async {
-    final existingDataList = await fetchList(eventCode);
-    final existingData =
-        existingDataList.where((e) => e.historicSpotId == historicSpotId);
-    return existingData.firstOrNull;
-  }
-
-  // スタンプ登録
-  Future<void> register(StampLocalModel stampData) async {
-    final key = '${SharedPreferenceKeys.stamp.name}"/"${stampData.eventCode}';
-    try {
-      // 存在確認
-      if (await isStamped(stampData.historicSpotId, stampData.eventCode)) {
-        await update(stampData);
-        return;
+    final owner = userId;
+    final grouped = <String, List<DateTime>>{};
+    final names = <String, String>{};
+    const pageSize = 500;
+    for (var offset = 0; ; offset += pageSize) {
+      final rows = await client.from('company_stamp_histories')
+          .select('spot_code,place_name,acquired_at')
+          .eq('user_id', owner).eq('event_code', eventCode)
+          .order('spot_code').order('acquired_at', ascending: false)
+          .range(offset, offset + pageSize - 1);
+      if (userId != owner) throw StateError('アカウントが変更されました');
+      for (final row in rows) {
+        final code = row['spot_code'] as String;
+        final name = row['place_name'] as String;
+        if (name.isNotEmpty) names.putIfAbsent(code, () => name);
+        (grouped[code] ??= []).add(DateTime.parse(row['acquired_at'] as String).toLocal());
       }
-
-      final pref = await ref.read(sharedPreferencesProvider.future);
-      final existingDataList = await fetchList(stampData.eventCode);
-
-      existingDataList.add(stampData);
-      final jsonList =
-          existingDataList.map((e) => json.encode(e.toJson())).toList();
-
-      await pref.setStringList(key, jsonList);
-    } on Exception catch (e, stack) {
-      rethrow;
+      if (rows.length < pageSize) break;
     }
+    return grouped.entries.map((entry) => StampLocalModel(
+      eventCode: eventCode, historicSpotId: entry.key,
+      placeName: names[entry.key] ?? '',
+      stampedDateTimeList: StampService.latestThree(entry.value),
+    )).toList();
   }
 
-  // スタンプ更新
-  Future<void> update(StampLocalModel stampData) async {
-    final key = '${SharedPreferenceKeys.stamp.name}"/"${stampData.eventCode}';
-    try {
-      // 存在確認
-      if (!await isStamped(stampData.historicSpotId, stampData.eventCode)) {
-        throw Exception("Data is Not exist");
-      }
-      // リスト取得
-      final existingDataList = await fetchList(stampData.eventCode);
-      // 対象のデータを削除
-      existingDataList
-          .removeWhere((e) => e.historicSpotId == stampData.historicSpotId);
-      // 新しいデータを追加
-      existingDataList.add(stampData);
-      final pref = await ref.read(sharedPreferencesProvider.future);
-
-      // json化
-      final jsonList =
-          existingDataList.map((e) => json.encode(e.toJson())).toList();
-      // 登録
-      await pref.setStringList(key, jsonList);
-    } on Exception catch (e) {
-      return;
+  Future<StampLocalModel?> fetchDetail(String historicSpotId, String eventCode) async {
+    for (final stamp in await fetchList(eventCode)) {
+      if (stamp.historicSpotId == historicSpotId) return stamp;
     }
+    return null;
   }
 
-  // 存在確認
-  Future<bool> isStamped(String historicSpotId, String eventCode) async {
-    final existingDataList = await fetchList(eventCode);
-    final isExistData = existingDataList
-        .any((element) => element.historicSpotId == historicSpotId);
-    return isExistData;
-  }
+  Future<void> register(StampLocalModel stampData) =>
+      StampService(this).migrate(userId, [stampData]);
+
+  Future<void> update(StampLocalModel stampData) => register(stampData);
+
+  Future<bool> isStamped(String historicSpotId, String eventCode) async =>
+      await fetchDetail(historicSpotId, eventCode) != null;
 }
