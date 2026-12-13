@@ -6,12 +6,16 @@ import 'package:stamp_rally_v2_fvm/main.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
-  testWidgets('未登録の初回起動ではユーザー登録画面に進む', (tester) async {
+  testWidgets('未登録の初回起動ではログイン画面から登録に進める', (tester) async {
     final client = _SignedOutClient();
     await tester.pumpWidget(ProviderScope(
       overrides: [supabaseClientProvider.overrideWithValue(client)],
       child: const MyApp(),
     ));
+    await tester.pumpAndSettle();
+    expect(find.text('ログイン'), findsNWidgets(2));
+    expect(find.byType(TextFormField), findsNWidgets(2));
+    await tester.tap(find.text('新しくユーザー登録する'));
     await tester.pumpAndSettle();
     expect(find.text('ユーザー登録'), findsOneWidget);
     expect(find.text('登録してはじめる'), findsOneWidget);
