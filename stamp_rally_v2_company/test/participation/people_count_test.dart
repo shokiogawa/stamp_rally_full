@@ -12,6 +12,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          travelProgressProvider('joined').overrideWith((ref) async => (2, 5)),
           fetchStampRallyEventList2Provider.overrideWith((ref) async => const [
                 StampRallyEventModel(code: 'new-event', title: '未参加イベント'),
                 StampRallyEventModel(
@@ -33,6 +34,8 @@ void main() {
       ),
     );
 
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('探す'));
     await tester.pumpAndSettle();
     expect(find.text('未参加イベント'), findsOneWidget);
     expect(find.text('参加者 0人'), findsOneWidget);
