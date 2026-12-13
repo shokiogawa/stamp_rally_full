@@ -46,6 +46,8 @@ void main() {
     expect(find.text('参加中イベント'), findsOneWidget);
     expect(find.text('参加者 12人'), findsOneWidget);
 
+    await tester.scrollUntilVisible(find.text('完了イベント'), 150, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
     expect(find.descendant(of: find.byType(Card), matching: find.text('完了済み')), findsOneWidget);
     expect(find.text('完了イベント'), findsOneWidget);
     expect(find.text('参加者 5人'), findsOneWidget);
