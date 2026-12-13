@@ -29,163 +29,121 @@ class StampRallyEventListPage extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // final eventsAsync = ref.watch(fetchStampRallyEventListProvider);
     final eventListAsync = ref.watch(fetchStampRallyEventList2Provider);
 
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          // leading: IconButton(onPressed: () {}, icon: const Icon(Icons.menu)),
-          title: const Center(
-            child: Padding(
-              padding: EdgeInsets.only(right: 30),
-              child: Text(
-                "Meguru めぐる旅",
-                style: TextStyle(
-                  fontSize: 20,
-                  color: Color(0xFF007B43),
-                  fontWeight: FontWeight.bold,
-                ),
+    return Scaffold(
+      appBar: AppBar(
+        // leading: IconButton(onPressed: () {}, icon: const Icon(Icons.menu)),
+        title: const Center(
+          child: Padding(
+            padding: EdgeInsets.only(right: 30),
+            child: Text(
+              "Meguru めぐる旅",
+              style: TextStyle(
+                fontSize: 20,
+                color: Color(0xFF007B43),
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
-          bottom: const TabBar(
-            labelColor: Color(0xFF007B43),
-            unselectedLabelColor: Colors.grey,
-            indicatorColor: Color(0xFF007B43),
-            tabs: [Tab(text: '未参加'), Tab(text: '参加中'), Tab(text: "完了済み")],
-          ),
         ),
-        drawer: Drawer(
-          child: ListView(
-            children: [
-              DrawerHeader(
-                decoration: const BoxDecoration(
-                  color: Color(0xFF007B43),
-                  // color: Color.fromARGB(255, 232, 197, 2),
-                ),
-                child: FutureBuilder<PackageInfo>(
-                  future: PackageInfo.fromPlatform(),
-                  builder: (context, snapshot) {
-                    final version = snapshot.data?.version ?? '1.0.0';
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "Meguruめぐる旅",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          "バージョン: $version",
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.8),
-                            fontSize: 14,
-                          ),
-                        ),
-                        // Assets.images.icon.image(height: 80, width: 80)
-                      ],
-                    );
-                  },
-                ),
+      ),
+      drawer: Drawer(
+        child: ListView(
+          children: [
+            DrawerHeader(
+              decoration: const BoxDecoration(
+                color: Color(0xFF007B43),
+                // color: Color.fromARGB(255, 232, 197, 2),
               ),
-              // ListTile(
-              //   leading: const Icon(Icons.settings),
-              //   title: const Text('設定'),
-              //   onTap: () {},
-              // ),
-              // ListTile(
-              //   leading: const Icon(Icons.help),
-              //   title: const Text('ヘルプ'),
-              //   onTap: () {},
-              // ),
-              // ListTile(
-              //   leading: const Icon(Icons.info),
-              //   title: const Text('アプリについて'),
-              //   onTap: () {},
-              // ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.privacy_tip),
-                title: const Text('プライバシーポリシー'),
-                onTap: () {
-                  OpenAnotherUrlService.openUrl(
-                    "https://jinja-net.jp/jinja-shi/%E3%83%97%E3%83%A9%E3%82%A4%E3%83%90%E3%82%B7%E3%83%BC%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC.html",
+              child: FutureBuilder<PackageInfo>(
+                future: PackageInfo.fromPlatform(),
+                builder: (context, snapshot) {
+                  final version = snapshot.data?.version ?? '1.0.0';
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Meguruめぐる旅",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        "バージョン: $version",
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.8),
+                          fontSize: 14,
+                        ),
+                      ),
+                      // Assets.images.icon.image(height: 80, width: 80)
+                    ],
                   );
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: const Text('ライセンス情報'),
-                onTap: () {
-                  showLicensePage(context: context);
-                },
-              ),
-            ],
-          ),
-        ),
-        body: eventListAsync.when(
-          data: (events) => TabBarView(
-            children: [
-              // 未参加タブ
-              _buildEventList(
-                events.where((event) {
-                  final isJoined =
-                      event.status == StampRallyEventStatus.inProgress;
-                  final isCompleted =
-                      event.status == StampRallyEventStatus.completed;
-                  return !isJoined && !isCompleted;
-                }).toList(),
-                ref,
-              ),
-              // 参加済みタブ
-              _buildEventList(
-                events.where((event) {
-                  final isJoined =
-                      event.status == StampRallyEventStatus.inProgress;
-                  return isJoined;
-                }).toList(),
-                ref,
-              ),
-              // 達成済み
-              _buildEventList(
-                events.where((event) {
-                  final isCompleted =
-                      event.status == StampRallyEventStatus.completed;
-                  return isCompleted;
-                }).toList(),
-                ref,
-              ),
-            ],
-          ),
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) => Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: 64,
-                  color: Colors.red,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'エラーが発生しました',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  error.toString(),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-              ],
             ),
+            // ListTile(
+            //   leading: const Icon(Icons.settings),
+            //   title: const Text('設定'),
+            //   onTap: () {},
+            // ),
+            // ListTile(
+            //   leading: const Icon(Icons.help),
+            //   title: const Text('ヘルプ'),
+            //   onTap: () {},
+            // ),
+            // ListTile(
+            //   leading: const Icon(Icons.info),
+            //   title: const Text('アプリについて'),
+            //   onTap: () {},
+            // ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.privacy_tip),
+              title: const Text('プライバシーポリシー'),
+              onTap: () {
+                OpenAnotherUrlService.openUrl(
+                  "https://jinja-net.jp/jinja-shi/%E3%83%97%E3%83%A9%E3%82%A4%E3%83%90%E3%82%B7%E3%83%BC%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC.html",
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('ライセンス情報'),
+              onTap: () {
+                showLicensePage(context: context);
+              },
+            ),
+          ],
+        ),
+      ),
+      body: eventListAsync.when(
+        data: (events) => _buildEventList(events, ref),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stackTrace) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 64,
+                color: Colors.red,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'エラーが発生しました',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                error.toString(),
+                style: Theme.of(context).textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
         ),
       ),
@@ -279,14 +237,18 @@ class StampRallyEventListPage extends HookConsumerWidget {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: isJoined ? Colors.green : Colors.orange,
+                                color: isCompleted
+                                    ? const Color(0xFF826323)
+                                    : isJoined
+                                        ? const Color(0xFF007B43)
+                                        : const Color(0xFF676767),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
                                 isJoined
                                     ? '参加中'
                                     : isCompleted
-                                        ? '達成'
+                                        ? '完了済み'
                                         : '未参加',
                                 style: const TextStyle(
                                   color: Colors.white,
