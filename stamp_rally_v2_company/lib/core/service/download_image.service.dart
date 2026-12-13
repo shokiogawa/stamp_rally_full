@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stamp_rally_v2_fvm/core/service/legacy_image_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
@@ -49,16 +51,15 @@ class DownloadService {
       logger.i('Retrieving files for historic spot ID: $historicSpotId');
       // Get the application documents directory
       final directory = await _accountDirectory();
-      final historicSpotDirectory = Directory(
-          '${directory.path}/$eventCode/$historicSpotId/worship_card');
-      if (!await historicSpotDirectory.exists()) {
-        logger.i('not exist');
-        return [];
-      }
-
-      // List all files in the directory
-      final files = historicSpotDirectory.listSync().whereType<File>().toList();
-      return files;
+      final root = await getApplicationDocumentsDirectory();
+      final owner = Supabase.instance.client.auth.currentUser?.id;
+      if (owner == null || directory.path != '${root.path}/accounts/$owner') return [];
+      final prefs = await SharedPreferences.getInstance();
+      final files = await const LegacyImageService().restoreWorship(
+        root: root, account: directory, event: eventCode, spot: historicSpotId,
+        allowUnowned: prefs.getString('company_legacy_stamp_owner_v1') == owner,
+      );
+      return Supabase.instance.client.auth.currentUser?.id == owner ? files : [];
     } catch (e) {
       logger.e('Error retrieving files: $e');
       return [];
@@ -100,17 +101,15 @@ class DownloadService {
       // Get the application documents directory
       final directory = await _accountDirectory();
 
-      // Create the file path
-      final filePath =
-          '${directory.path}/$eventCode/complete_card/complete_card.png';
-
-      // Check if the file exists
-      final file = File(filePath);
-      if (await file.exists()) {
-        return file;
-      } else {
-        return null;
-      }
+      final root = await getApplicationDocumentsDirectory();
+      final owner = Supabase.instance.client.auth.currentUser?.id;
+      if (owner == null || directory.path != '${root.path}/accounts/$owner') return null;
+      final prefs = await SharedPreferences.getInstance();
+      final file = await const LegacyImageService().restoreComplete(
+        root: root, account: directory, event: eventCode,
+        allowUnowned: prefs.getString('company_legacy_stamp_owner_v1') == owner,
+      );
+      return Supabase.instance.client.auth.currentUser?.id == owner ? file : null;
     } catch (e) {
       return null;
     }
