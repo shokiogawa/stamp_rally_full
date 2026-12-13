@@ -1,0 +1,58 @@
+name: Android build and distribution
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Android app to build
+        required: true
+        type: choice
+        options:
+          - company
+          - new
+          - jinguu
+          - member
+          - fvm
+      distribute:
+        description: Upload to Firebase testers after the build
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    name: Select changed Android apps
+    if: github.ref_name == 'develop' || github.ref_name == 'main' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.select.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: select
+        env:
+          REQUESTED_APP: ${{ inputs.app }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 .github/scripts/select_android_apps.py
+
+  android:
+    name: Android / ${{ matrix.app }}
+    needs: select
+    if: needs.select.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.select.outputs.apps) }}
+    uses: ./.github/workflows/android-build-reusable.yml
+    with:
+      app: ${{ matrix.app }}
+      distribute: ${{ github.event_name == 'workflow_dispatch' && inputs.distribute }}
