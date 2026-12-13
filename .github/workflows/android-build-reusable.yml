@@ -1,0 +1,143 @@
+name: Build and distribute one Android app
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Application directory suffix
+        required: true
+        type: string
+      distribute:
+        description: Upload to Firebase testers after the build
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: stamp_rally_v2_${{ inputs.app }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
+      - run: flutter test --no-pub
+
+  build:
+    name: Build signed Android
+    if: github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: ${{ format('{0}-{1}-build', inputs.app, github.ref_name == 'main' && 'production' || 'test') }}
+    defaults:
+      run:
+        working-directory: stamp_rally_v2_${{ inputs.app }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build signed APK or app bundle
+        env:
+          DART_DEFINES: ${{ secrets[format('{0}_{1}_DART_DEFINES', inputs.app, github.ref_name == 'main' && 'PRODUCTION' || 'TEST')] }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets[format('{0}_{1}_KEYSTORE_BASE64', inputs.app, github.ref_name == 'main' && 'PRODUCTION' || 'TEST')] }}
+          ANDROID_KEY_PROPERTIES: ${{ secrets[format('{0}_{1}_KEY_PROPERTIES', inputs.app, github.ref_name == 'main' && 'PRODUCTION' || 'TEST')] }}
+          EXPECTED_APP_ID: ${{ vars[format('{0}_{1}_ANDROID_PACKAGE', inputs.app, github.ref_name == 'main' && 'PRODUCTION' || 'TEST')] }}
+          EXPECTED_FLAVOR: ${{ github.ref_name == 'main' && 'production' || 'develop' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${DART_DEFINES:?Missing environment dart defines}"
+          : "${ANDROID_KEYSTORE_BASE64:?Missing environment Android keystore}"
+          : "${ANDROID_KEY_PROPERTIES:?Missing environment Android key properties}"
+          : "${EXPECTED_APP_ID:?Missing environment Android package}"
+          config_dir="$(mktemp -d)"
+          defines="$config_dir/defines.json"
+          trap 'rm -f "$defines" android/key.properties android/app/android-ci.jks; rmdir "$config_dir"' EXIT
+          printf '%s' "$DART_DEFINES" > "$defines"
+          if ! jq -e --arg app "$EXPECTED_APP_ID" --arg flavor "$EXPECTED_FLAVOR" '
+            .flavor == $flavor and .appId == $app and
+            ([.appNameAndroid, .supabaseUrl, .anonKey] |
+              all(type == "string" and length > 0))
+          ' "$defines" > /dev/null; then
+            echo 'Invalid Android build configuration' >&2
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/android-ci.jks
+          printf '%s\nstoreFile=android-ci.jks\n' "$ANDROID_KEY_PROPERTIES" > android/key.properties
+          if [[ "$EXPECTED_FLAVOR" == production ]]; then
+            flutter build appbundle --release --no-pub --dart-define-from-file="$defines"
+          else
+            flutter build apk --release --no-pub --dart-define-from-file="$defines"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: github.ref_name == 'develop'
+        with:
+          name: ${{ inputs.app }}-android-test-apk
+          path: stamp_rally_v2_${{ inputs.app }}/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: github.ref_name == 'main'
+        with:
+          name: ${{ inputs.app }}-android-production-aab
+          path: stamp_rally_v2_${{ inputs.app }}/build/app/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+  distribute:
+    name: Distribute APK to Firebase testers
+    if: github.ref_name == 'develop' && inputs.distribute
+    needs: build
+    runs-on: ubuntu-latest
+    environment: android-test-distribution
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.app }}-android-test-apk
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Upload to Firebase App Distribution
+        env:
+          APP: ${{ inputs.app }}
+          FIREBASE_APP_ID: ${{ vars[format('{0}_FIREBASE_APP_ID_ANDROID', inputs.app)] }}
+          FIREBASE_TESTER_GROUPS: ${{ vars[format('{0}_FIREBASE_TESTER_GROUPS', inputs.app)] }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${FIREBASE_TESTER_GROUPS:?Missing tester group for this app}"
+          : "${FIREBASE_SERVICE_ACCOUNT:?Missing FIREBASE_SERVICE_ACCOUNT}"
+          if [[ ! "$FIREBASE_APP_ID" =~ ^1:[0-9]+:android:[[:xdigit:]]+$ ]]; then
+            echo 'Set the Firebase Android App ID for this app' >&2
+            exit 1
+          fi
+          export GOOGLE_APPLICATION_CREDENTIALS
+          GOOGLE_APPLICATION_CREDENTIALS="$(mktemp)"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx --yes --package firebase-tools@14 firebase appdistribution:distribute app-release.apk \
+            --app "$FIREBASE_APP_ID" --groups "$FIREBASE_TESTER_GROUPS" \
+            --release-notes "$APP Android テストビルド（develop / ${GITHUB_SHA:0:7}）"
