@@ -25,3 +25,5 @@ git push -u origin feature/add-stamp-screen
 GitHub 上で Pull Request の **base を `develop`**、compare を作成した feature ブランチに設定してください。`main` や `develop` への直接の変更は避け、作業ごとに Pull Request を作成します。
 
 API キーや `.env`、署名情報などの機密情報はコミットしないでください。各アプリに個別の開発手順がある場合は、対象ディレクトリの README や `AGENTS.md` も確認してください。
+
+Android アプリは [GitHub Actions でのテスト配信と本番ビルドの手順](docs/android-distribution.md) を参照してください。
