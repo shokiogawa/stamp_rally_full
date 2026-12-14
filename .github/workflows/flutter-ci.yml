@@ -1,0 +1,67 @@
+name: Flutter CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect changed apps
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.detect.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check change selection
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+      - name: Select changed applications
+        id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 .github/scripts/changed_apps.py
+
+  apps:
+    name: Check application
+    needs: changes
+    if: needs.changes.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    uses: ./.github/workflows/flutter-build-reusable.yml
+    with:
+      app: ${{ matrix.app }}
+
+  result:
+    name: CI result
+    if: always()
+    needs: [changes, apps]
+    runs-on: ubuntu-latest
+    env:
+      CHANGE_RESULT: ${{ needs.changes.result }}
+      APP_RESULT: ${{ needs.apps.result }}
+      SELECTED_APPS: ${{ needs.changes.outputs.apps }}
+    steps:
+      - name: Check results
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CHANGE_RESULT" == success ]] || exit 1
+          if [[ "$SELECTED_APPS" == '[]' ]]; then
+            [[ "$APP_RESULT" == skipped ]] || exit 1
+          else
+            [[ "$APP_RESULT" == success ]] || exit 1
+          fi
